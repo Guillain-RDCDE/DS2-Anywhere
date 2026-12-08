@@ -62,3 +62,7 @@ MIT ([LICENSE](LICENSE)), same as the upstream codec, with two exceptions spelle
 ---
 
 *Thirty years of locked, one bash command later. The chain has to keep going. 🔓*
+
+---
+
+<p align="center">If this project is useful to you, you can buy me a coffee :)<br><br><a href="https://ko-fi.com/guillainrdcde"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi"></a></p>
