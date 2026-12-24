@@ -48,6 +48,10 @@ jobs:
           node --check src/lib/core-wasm.mjs
           node --check src/bin/http_server.mjs
           node --check scripts/codec-parity.mjs
+          node --check scripts/http-server-names.mjs
+
+      - name: HTTP daemon takes file names literally
+        run: node scripts/http-server-names.mjs
 
       - name: php -l (PHP 5.6 compatibility check, runs in Docker)
         run: |

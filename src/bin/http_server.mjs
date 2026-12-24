@@ -15,7 +15,7 @@ import { mkdirSync, copyFileSync, chmodSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { inspectFile, convertFile } from "../lib/core.mjs";
 
 const PORT = 8765;
@@ -38,8 +38,10 @@ async function collectBody(req, maxBytes = 200 * 1024 * 1024) {
   return Buffer.concat(chunks);
 }
 
+// Paths go to chown and chmod as arguments, never through a shell: file names
+// come from the outside.
 function chownWww(path) {
-  try { execSync(`chown www-data:www-data "${path}"`); } catch { /* tolerated */ }
+  try { execFileSync("chown", ["--", "www-data:www-data", path]); } catch { /* tolerated */ }
 }
 
 const srv = createServer(async (req, res) => {
@@ -94,6 +96,9 @@ const srv = createServer(async (req, res) => {
       const { input, output_dirs, output_name, password = null } = body;
       if (!input || !Array.isArray(output_dirs) || !output_dirs.length || !output_name)
         return jsonResp(res, 400, { ok: false, error: "missing params" });
+      // A plain file name: output_dirs alone decide where the MP3 goes.
+      if (typeof output_name !== "string" || output_name.includes("/") || output_name === "." || output_name === "..")
+        return jsonResp(res, 400, { ok: false, error: "output_name must be a file name, not a path" });
       if (!existsSync(input)) return jsonResp(res, 404, { ok: false, error: "input not found: " + input });
 
       const info = await inspectFile(input);
@@ -106,7 +111,8 @@ const srv = createServer(async (req, res) => {
         const distributed = [];
         for (const d of output_dirs) {
           mkdirSync(d, { recursive: true });
-          try { execSync(`chmod 777 "${d}"`); } catch {}
+          // Not chmodSync: it would clear a setgid bit, which chmod keeps on folders.
+          try { execFileSync("chmod", ["--", "777", d]); } catch {}
           const dest = join(d, output_name);
           copyFileSync(tmpOut, dest);
           chmodSync(dest, 0o666);
